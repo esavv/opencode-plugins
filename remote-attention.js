@@ -1,5 +1,3 @@
-// notify the ssh client's terminal on session idle via OSC 9 in tmux DCS passthrough 
-// intended for remote opencode sessions on tmux
 import { execSync } from "child_process"
 import { writeFileSync } from "fs"
 
@@ -7,6 +5,13 @@ export const NotifyPlugin = async ({ client, $ }) => {
   return {
     event: async ({ event }) => {
       if (event.type !== "session.idle") return
+
+      try {
+        const session = await client.session.get({
+          path: { id: event.properties.sessionID },
+        })
+        if (session.data?.parentID) return
+      } catch {}
 
       const seq = `\x1bPtmux;\x1b\x1b]9;opencode done\x07\x1b\\`
 
@@ -19,6 +24,6 @@ export const NotifyPlugin = async ({ client, $ }) => {
       } catch {
         process.stdout.write(seq)
       }
-    },
+    },    
   }
 }
